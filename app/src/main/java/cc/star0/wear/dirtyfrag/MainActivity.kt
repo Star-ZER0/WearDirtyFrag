@@ -19,16 +19,14 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.wear.compose.material3.AppScaffold
 import java.io.File
 import java.util.concurrent.Executors
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -41,7 +39,6 @@ class MainActivity : ComponentActivity() {
     private var suManagers by mutableStateOf(listOf<SuManagerEntry>())
 
     private var showSuManagerDialog by mutableStateOf(false)
-    private var showMenuDialog by mutableStateOf(false)
     private var showRunScreen by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,11 +53,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             WearDirtyFragTheme {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(androidx.wear.compose.material3.MaterialTheme.colorScheme.background),
-                ) {
+                AppScaffold(modifier = Modifier.fillMaxSize()) {
                     RootNavHost()
                 }
             }
@@ -101,15 +94,6 @@ class MainActivity : ComponentActivity() {
             },
             onDismiss = { showSuManagerDialog = false },
         )
-        MenuDialog(
-            visible = showMenuDialog,
-            expertMode = state.expertMode,
-            onExpertModeChange = { checked ->
-                state.expertMode = checked
-                prefs().edit().putBoolean(PREF_EXPERT_MODE, checked).apply()
-            },
-            onDismiss = { showMenuDialog = false },
-        )
     }
 
     @androidx.compose.runtime.Composable
@@ -132,7 +116,6 @@ class MainActivity : ComponentActivity() {
                         if (state.hasPackageVisibility) showSuManagerDialog = true
                         else requestPackageVisibility()
                     },
-                    onOpenMenu = { showMenuDialog = true },
                     onOpenLog = { openLatestLog { navController.navigate("log") } },
                     onRequestPackageVisibility = { requestPackageVisibility() },
                     onExpertModeChange = { checked ->
@@ -156,6 +139,7 @@ class MainActivity : ComponentActivity() {
                 LogScreen(
                     lines = state.selectedLogLines,
                     onOpenMenu = { navController.navigate("logMenu") },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("logMenu") {
@@ -172,11 +156,13 @@ class MainActivity : ComponentActivity() {
                     },
                     onSave = { saveLogToDownloads() },
                     onExport = { shareLogText() },
+                    onBack = { navController.popBackStack() },
                 )
             }
             composable("about") {
                 AboutScreen(
                     onOpenUrl = { url -> openUrl(url) },
+                    onBack = { navController.popBackStack() },
                 )
             }
         }
