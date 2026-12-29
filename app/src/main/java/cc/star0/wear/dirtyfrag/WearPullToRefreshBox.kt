@@ -1,16 +1,14 @@
 package cc.star0.wear.dirtyfrag
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,15 +31,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.launch
 
-private val PullRefreshThreshold = 52.dp
+private val PullRefreshThreshold = 56.dp
 private val PullRefreshMaxDrag = 88.dp
-private val PullRefreshIndicatorSize = 34.dp
-private val PullRefreshRestingTopOffset = 22.dp
-private const val PullRefreshDragMultiplier = 0.5f
+private val PullRefreshIndicatorSize = 36.dp
+private val PullRefreshHiddenClearance = 8.dp
+private val PullRefreshRefreshingTopOffset = 22.dp
+private const val PullRefreshDragMultiplier = 0.55f
 
 @Composable
 internal fun WearPullToRefreshBox(
@@ -54,7 +52,10 @@ internal fun WearPullToRefreshBox(
     val density = LocalDensity.current
     val thresholdPx = with(density) { PullRefreshThreshold.toPx() }
     val maxDragPx = with(density) { PullRefreshMaxDrag.toPx() }
-    val restingOffsetPx = with(density) { PullRefreshRestingTopOffset.toPx() }
+    val indicatorSizePx = with(density) { PullRefreshIndicatorSize.toPx() }
+    val hiddenOffsetPx = -(indicatorSizePx + with(density) { PullRefreshHiddenClearance.toPx() })
+    val refreshingTopOffsetPx = with(density) { PullRefreshRefreshingTopOffset.toPx() }
+    val travelToThresholdPx = refreshingTopOffsetPx - hiddenOffsetPx
     val scope = rememberCoroutineScope()
 
     val animatedDistance = remember { Animatable(0f) }
@@ -72,7 +73,13 @@ internal fun WearPullToRefreshBox(
             animatedDistance.snapTo(dragOffset)
         }
         val target = if (isRefreshing) thresholdPx else 0f
-        animatedDistance.animateTo(target, spring())
+        animatedDistance.animateTo(
+            targetValue = target,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+        )
         dragOffset = animatedDistance.value
     }
 
@@ -135,17 +142,13 @@ internal fun WearPullToRefreshBox(
         val distance = if (isDragging) dragOffset else animatedDistance.value
         if (isRefreshing || distance > 0.5f) {
             val progress = (distance / thresholdPx).coerceIn(0f, 1f)
+            val overpull = (distance - thresholdPx).coerceAtLeast(0f)
             val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            val contentColor = MaterialTheme.colorScheme.primary
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .graphicsLayer {
-                        translationY = restingOffsetPx + distance * 0.45f
-                        val scale = if (isRefreshing) 1f else (0.5f + 0.5f * progress)
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = if (isRefreshing) 1f else progress
+                        translationY = hiddenOffsetPx + progress * travelToThresholdPx + overpull * 0.35f
                     }
                     .size(PullRefreshIndicatorSize)
                     .shadow(4.dp, CircleShape)
@@ -158,16 +161,14 @@ internal fun WearPullToRefreshBox(
                         strokeWidth = 2.5.dp,
                     )
                 } else {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = null,
-                        tint = contentColor,
+                    CircularProgressIndicator(
+                        progress = { progress },
                         modifier = Modifier
-                            .size(20.dp)
-                            .padding(1.dp)
+                            .size(24.dp)
                             .graphicsLayer {
-                                rotationZ = progress * 240f
+                                rotationZ = progress * 180f
                             },
+                        strokeWidth = 2.5.dp,
                     )
                 }
             }
