@@ -38,7 +38,9 @@ internal object WearLayout {
 fun WearDirtyFragTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val colorScheme = remember(context) {
-        dynamicColorScheme(context) ?: ColorScheme()
+        (dynamicColorScheme(context) ?: ColorScheme()).copy(
+            background = Color.Black,
+        )
     }
     MaterialTheme(
         colorScheme = colorScheme,

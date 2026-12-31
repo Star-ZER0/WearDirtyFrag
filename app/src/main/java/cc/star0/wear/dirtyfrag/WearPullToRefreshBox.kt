@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -32,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.launch
 
 private val PullRefreshThreshold = 56.dp
@@ -144,6 +144,7 @@ internal fun WearPullToRefreshBox(
         if (isRefreshing || distance > 0.5f) {
             val progress = (distance / thresholdPx).coerceIn(0f, 1f)
             val overpull = (distance - thresholdPx).coerceAtLeast(0f)
+            val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -152,7 +153,7 @@ internal fun WearPullToRefreshBox(
                     }
                     .size(PullRefreshIndicatorSize)
                     .shadow(4.dp, CircleShape)
-                    .background(Color.Black, CircleShape),
+                    .background(containerColor, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isRefreshing) {
